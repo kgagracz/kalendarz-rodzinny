@@ -11,6 +11,9 @@ npm run dev        # http://localhost:5173
 npm run build      # statyczna wersja w dist/ (działa z dowolnego katalogu)
 ```
 
+Wdrożenie na GitHub Pages: workflow `.github/workflows/pages.yml` buduje i publikuje aplikację
+po każdym pushu na `master` (w ustawieniach repo: Settings → Pages → Source: GitHub Actions).
+
 Wymagany Node 20+. Przed `dev` i `build` skrypt `scripts/sync-stickers.mjs`
 kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w `.gitignore`).
 
