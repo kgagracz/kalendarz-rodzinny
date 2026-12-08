@@ -25,6 +25,25 @@ export async function addPhotos(pageIndex: number, files: File[], from = 0) {
   });
 }
 
+/** Po jednym zdjęciu na miesiąc: strony 1..12 dostają szablon „Jedno zdjęcie” i kolejne pliki. */
+export async function addPhotosToMonths(files: File[]) {
+  const images = files
+    .filter((f) => f.type.startsWith('image/'))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }))
+    .slice(0, 12);
+  if (!images.length) return;
+  const refs = await Promise.all(images.map((f) => storeFile(f)));
+  const { update, setPageIndex } = useStore.getState();
+  update((p) => {
+    refs.forEach((ref, k) => {
+      const page = p.pages[k + 1];
+      page.templateId = '1-full';
+      page.slots = [{ ref, zoom: 1, ox: 0, oy: 0 }];
+    });
+  });
+  setPageIndex(1);
+}
+
 export async function addSticker(pageIndex: number, src: string, x?: number, y?: number) {
   // Bez wskazanego miejsca lekko rozrzucamy naklejki, żeby nie lądowały jedna na drugiej.
   x ??= 0.4 + Math.random() * 0.2;

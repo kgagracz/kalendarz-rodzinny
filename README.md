@@ -16,9 +16,13 @@ kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w 
 
 ## Co potrafi
 
-- **Szablony 2–5 zdjęć na stronę.** Dla każdej liczby zdjęć są 4 układy (kolumny, siatki, mozaiki
+- **Szablony 1–5 zdjęć na stronę.** Dla każdej liczby zdjęć są 4 układy (kolumny, siatki, mozaiki
   i „rozsypane” zdjęcia pod kątem). Szablon wybierasz osobno dla każdego miesiąca, jest też przycisk
-  „użyj we wszystkich miesiącach”.
+  „użyj we wszystkich miesiącach”. Przycisk „Po jednym zdjęciu na miesiąc…” wgrywa do 12 zdjęć naraz
+  (w kolejności nazw plików) i każdemu miesiącowi ustawia szablon „Jedno zdjęcie”.
+- **Same zdjęcia.** „Same zdjęcia (ZIP)” eksportuje tylko zdjęcia z miesięcy, bez okładki, wykadrowane
+  tak jak w edytorze, w pełnej rozdzielczości pliku, bez tła, kalendarza i naklejek. Przy jednym
+  zdjęciu na miesiąc daje to 12 plików.
 - **Zdjęcia.** Wgrywasz przyciskiem albo przeciągasz z pulpitu na pole. Kadr ustawiasz, przeciągając
   zdjęcie, a powiększasz kółkiem myszy lub suwakiem. Ramka do wyboru: brak, biała albo polaroid.
   Do tego odstęp, zaokrąglenie i cień.
@@ -34,7 +38,8 @@ kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w 
   Do wyboru 3 czcionki i kolory.
 - **Formaty.** A3, A4, A5 (pion i poziom), kwadraty 30 × 30 i 21 × 21 cm albo własny wymiar w mm.
   Eksport w 150, 200 lub 300 DPI.
-- **Autozapis.** Projekt i zdjęcia są w IndexedDB przeglądarki, więc po odświeżeniu nic nie znika.
+- **Autozapis.** Każda zmiana projektu od razu zapisuje się w localStorage, a pliki zdjęć w IndexedDB,
+  więc po odświeżeniu lub zamknięciu karty nic nie znika. Projekt z wcześniejszych wersji (IndexedDB) przenosi się sam.
   Zdjęcia większe niż 5000 px są przy wgrywaniu zmniejszane.
 
 ## Struktura

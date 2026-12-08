@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { get, set, del } from 'idb-keyval';
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
+import { get, del } from 'idb-keyval';
 import { getTemplate } from './lib/templates';
 import { SEASONAL } from './lib/backgrounds';
 
@@ -138,10 +138,41 @@ function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
-const idbStorage = {
-  getItem: async (name: string) => (await get<string>(name)) ?? null,
-  setItem: (name: string, value: string) => set(name, value),
-  removeItem: (name: string) => del(name),
+/**
+ * Stan projektu (małe dane – same referencje do obrazów) zapisujemy synchronicznie w localStorage
+ * przy każdej zmianie, więc nic nie ginie nawet przy zamknięciu karty zaraz po edycji.
+ * Pliki obrazów zostają w IndexedDB (localStorage ma limit ok. 5 MB).
+ */
+let quotaWarned = false;
+const localStore: StateStorage = {
+  getItem: (name) => {
+    const value = localStorage.getItem(name);
+    if (value !== null) return value;
+    // Jednorazowe przeniesienie projektu zapisanego wcześniej w IndexedDB.
+    return get<string>(name).then((old) => {
+      if (!old) return null;
+      try {
+        localStorage.setItem(name, old);
+        void del(name);
+      } catch {
+        /* zostawiamy kopię w IndexedDB */
+      }
+      return old;
+    });
+  },
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value);
+      quotaWarned = false;
+    } catch (e) {
+      console.error('Nie udało się zapisać projektu w localStorage', e);
+      if (!quotaWarned) {
+        quotaWarned = true;
+        alert('Nie udało się zapisać projektu – brak miejsca w pamięci przeglądarki.');
+      }
+    }
+  },
+  removeItem: (name) => localStorage.removeItem(name),
 };
 
 export const useStore = create<State>()(
@@ -169,7 +200,7 @@ export const useStore = create<State>()(
     {
       name: 'kalendarz-rodzinny:projekt',
       version: 1,
-      storage: createJSONStorage(() => idbStorage),
+      storage: createJSONStorage(() => localStore),
       partialize: (s) => ({ project: s.project, pageIndex: s.pageIndex }),
     },
   ),

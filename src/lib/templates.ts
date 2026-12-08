@@ -19,6 +19,9 @@ export interface Template {
 const s = (x: number, y: number, w: number, h: number, r?: number): SlotRect => ({ x, y, w, h, r });
 
 export const TEMPLATES: Template[] = [
+  // 1 zdjęcie
+  { id: '1-full', name: 'Jedno zdjęcie', count: 1, slots: [s(0, 0, 1, 1)] },
+
   // 2 zdjęcia
   { id: '2-cols', name: 'Dwa obok siebie', count: 2, slots: [s(0, 0, 0.5, 1), s(0.5, 0, 0.5, 1)] },
   { id: '2-rows', name: 'Dwa jedno pod drugim', count: 2, slots: [s(0, 0, 1, 0.5), s(0, 0.5, 1, 0.5)] },
@@ -45,7 +48,7 @@ export const TEMPLATES: Template[] = [
   { id: '5-scatter', name: 'Rozsypane', count: 5, scatter: true, slots: [s(0.02, 0.03, 0.4, 0.45, -6), s(0.56, 0.02, 0.4, 0.45, 5), s(0.3, 0.27, 0.42, 0.46, -1), s(0.02, 0.52, 0.4, 0.45, 4), s(0.57, 0.53, 0.4, 0.45, -5)] },
 ];
 
-export const PHOTO_COUNTS = [2, 3, 4, 5];
+export const PHOTO_COUNTS = [1, 2, 3, 4, 5];
 
 export function getTemplate(id: string): Template {
   return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];

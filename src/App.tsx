@@ -9,7 +9,7 @@ import { StickerPanel } from './components/panels/StickerPanel';
 import { CalendarPanel } from './components/panels/CalendarPanel';
 import { FormatPanel } from './components/panels/FormatPanel';
 import { SelectionPanel } from './components/panels/SelectionPanel';
-import { exportPdf, exportSingle, exportZip, type ImageType } from './lib/export';
+import { exportPdf, exportPhotosZip, exportSingle, exportZip, type ImageType } from './lib/export';
 import { collectGarbage } from './lib/assets';
 
 const TABS = [
@@ -83,6 +83,13 @@ export default function App() {
           </button>
           <button disabled={!!busy} onClick={() => run('ZIP', (p) => exportZip(project, pages, render, type, p))}>
             Wszystkie (ZIP)
+          </button>
+          <button
+            disabled={!!busy}
+            title="Same zdjęcia z 12 miesięcy, wykadrowane jak w edytorze – bez tła, kalendarza i naklejek"
+            onClick={() => run('Zdjęcia', (p) => exportPhotosZip(project, type, p))}
+          >
+            Same zdjęcia (ZIP)
           </button>
           <button className="primary" disabled={!!busy} onClick={() => run('PDF', (p) => exportPdf(project, pages, render, p))}>
             PDF do druku

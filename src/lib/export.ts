@@ -5,6 +5,7 @@ import { MONTHS } from './calendar';
 import { pageMonth } from './calendar';
 import { loadImage } from './assets';
 import { pageSizeMm } from './formats';
+import { computeLayout, frameInsets } from './layout';
 
 export type ImageType = 'jpg' | 'png';
 
@@ -93,4 +94,62 @@ export async function exportPdf(
   }
   progress(pages.length, pages.length);
   download(pdf.output('blob'), `kalendarz-rodzinny-${project.year}.pdf`);
+}
+
+/**
+ * Wycina zdjęcie dokładnie tak, jak jest skadrowane w polu (przesunięcie i powiększenie),
+ * w natywnej rozdzielczości pliku – bez tła, ramki, kalendarza i naklejek.
+ */
+async function cropSlot(project: Project, pageIndex: number, slotIndex: number): Promise<HTMLCanvasElement | null> {
+  const fill = project.pages[pageIndex].slots[slotIndex];
+  if (!fill) return null;
+  const box = computeLayout(project, pageIndex).slots[slotIndex];
+  if (!box) return null;
+  const img = await loadImage(fill.ref);
+  const ins = frameInsets(project.style.frame, box);
+  const iw = box.w - ins.left - ins.right;
+  const ih = box.h - ins.top - ins.bottom;
+  const sc = Math.max(iw / img.width, ih / img.height) * fill.zoom; // mm na piksel źródła
+  const sw = iw / sc;
+  const sh = ih / sc;
+  const sx = ((img.width * sc - iw) * (1 + fill.ox)) / 2 / sc;
+  const sy = ((img.height * sc - ih) * (1 + fill.oy)) / 2 / sc;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(sw));
+  canvas.height = Math.max(1, Math.round(sh));
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff'; // JPG nie ma przezroczystości
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** Same zdjęcia z miesięcy (bez okładki) – przy szablonie „Jedno zdjęcie” to 12 plików. */
+export async function exportPhotosZip(
+  project: Project,
+  type: ImageType,
+  progress: (done: number, total: number) => void,
+) {
+  const months = Array.from({ length: 12 }, (_, k) => k + 1);
+  const jobs = months.flatMap((i) =>
+    project.pages[i].slots.flatMap((s, slot) => (s && slot < computeLayout(project, i).slots.length ? [{ i, slot }] : [])),
+  );
+  const missing = months.filter((i) => !jobs.some((j) => j.i === i));
+  if (!jobs.length) throw new Error('W miesiącach nie ma jeszcze żadnych zdjęć.');
+  if (missing.length) {
+    const names = missing.map((i) => MONTHS[pageMonth(project.year, project.startMonth, i).month]).join(', ');
+    if (!confirm(`Bez zdjęcia: ${names}. Wyeksportować pozostałe?`)) return;
+  }
+  const zip = new JSZip();
+  for (const [n, { i, slot }] of jobs.entries()) {
+    progress(n, jobs.length);
+    const canvas = await cropSlot(project, i, slot);
+    if (!canvas) continue;
+    const multi = project.pages[i].slots.filter(Boolean).length > 1;
+    const name = pageFileName(project, i, type).replace(`.${type}`, multi ? `-${slot + 1}.${type}` : `.${type}`);
+    zip.file(name, await canvasToBlob(canvas, type));
+  }
+  progress(jobs.length, jobs.length);
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  download(blob, `kalendarz-zdjecia-${project.year}.zip`);
 }

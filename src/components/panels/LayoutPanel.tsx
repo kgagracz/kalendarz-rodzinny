@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useStore, type FrameStyle } from '../../store';
 import { PHOTO_COUNTS, TEMPLATES, getTemplate, type Template } from '../../lib/templates';
 import { computeLayout } from '../../lib/layout';
-import { addPhotos } from '../Editor';
+import { addPhotos, addPhotosToMonths } from '../Editor';
 
 function Thumb({ t, aspect }: { t: Template; aspect: number }) {
   const W = 64;
@@ -32,6 +32,7 @@ export function LayoutPanel() {
   const current = getTemplate(project.pages[pageIndex].templateId);
   const [count, setCount] = useState(current.count);
   const fileRef = useRef<HTMLInputElement>(null);
+  const monthsRef = useRef<HTMLInputElement>(null);
   const layout = computeLayout(project, pageIndex);
   const aspect = Math.min(1.4, Math.max(0.45, layout.photos.h / layout.photos.w));
 
@@ -55,6 +56,24 @@ export function LayoutPanel() {
           }}
         />
         <p className="muted">Zdjęcia trafiają do pustych pól po kolei. Możesz też przeciągnąć je z pulpitu.</p>
+        <button className="wide" onClick={() => monthsRef.current?.click()}>
+          Po jednym zdjęciu na miesiąc…
+        </button>
+        <input
+          ref={monthsRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            addPhotosToMonths(files);
+          }}
+        />
+        <p className="muted">
+          Wybierz do 12 zdjęć: każdy miesiąc dostanie szablon „Jedno zdjęcie” i kolejne zdjęcie (w kolejności nazw plików).
+        </p>
       </section>
 
       <section>
@@ -62,7 +81,7 @@ export function LayoutPanel() {
         <div className="seg">
           {PHOTO_COUNTS.map((n) => (
             <button key={n} className={n === count ? 'active' : ''} onClick={() => setCount(n)}>
-              {n} {n < 5 ? 'zdjęcia' : 'zdjęć'}
+              {n} {n === 1 ? 'zdjęcie' : n < 5 ? 'zdjęcia' : 'zdjęć'}
             </button>
           ))}
         </div>
