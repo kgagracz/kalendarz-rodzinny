@@ -1,4 +1,7 @@
-import { useStore, uid, type Sticker } from '../../store';
+import { useRef } from 'react';
+import { useStore, uid, photoUsage, type Sticker } from '../../store';
+import { placePhoto, uploadToPool } from '../Editor';
+import { PoolThumb } from '../PoolThumb';
 
 export function SelectionPanel() {
   const selection = useStore((s) => s.selection);
@@ -6,6 +9,8 @@ export function SelectionPanel() {
   const page = useStore((s) => s.project.pages[s.pageIndex]);
   const updatePage = useStore((s) => s.updatePage);
   const select = useStore((s) => s.select);
+  const project = useStore((s) => s.project);
+  const fileRef = useRef<HTMLInputElement>(null);
   if (!selection) return null;
 
   if (selection.type === 'slot') {
@@ -39,11 +44,30 @@ export function SelectionPanel() {
                 Usuń zdjęcie
               </button>
             </div>
-            <p className="muted">Przeciągnij zdjęcie, aby wybrać kadr. Dwuklik – podmiana pliku.</p>
+            <p className="muted">Przeciągnij zdjęcie, aby wybrać kadr.</p>
           </>
         ) : (
-          <p className="muted">Puste pole – kliknij je na stronie, aby wybrać zdjęcie.</p>
+          <p className="muted">Puste pole – wybierz zdjęcie z puli poniżej albo wgraj je z dysku.</p>
         )}
+        <PoolPicker
+          current={fill?.ref}
+          onPick={(ref) => placePhoto(pageIndex, ref, selection.index)}
+          onUpload={() => fileRef.current?.click()}
+          usage={photoUsage(project)}
+          pool={project.pool}
+        />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={async (e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            const [ref] = await uploadToPool(files);
+            if (ref) placePhoto(pageIndex, ref, selection.index);
+          }}
+        />
       </div>
     );
   }
@@ -101,5 +125,37 @@ export function SelectionPanel() {
         </button>
       </div>
     </div>
+  );
+}
+
+interface PickerProps {
+  pool: string[];
+  usage: Map<string, number[]>;
+  current?: string;
+  onPick(ref: string): void;
+  onUpload(): void;
+}
+
+/** Pasek miniatur z puli: nieużyte zdjęcia są na początku. */
+function PoolPicker({ pool, usage, current, onPick, onUpload }: PickerProps) {
+  const sorted = [...pool].sort((a, b) => Number(usage.has(a)) - Number(usage.has(b)));
+  return (
+    <>
+      <label>{pool.length ? 'Wybierz z puli' : 'Pula zdjęć jest pusta'}</label>
+      <div className="pool-strip">
+        <button className="pool-add" title="Wgraj zdjęcie z dysku" onClick={onUpload}>
+          +
+        </button>
+        {sorted.map((ref) => (
+          <PoolThumb
+            key={ref}
+            photoRef={ref}
+            uses={usage.get(ref)?.length ?? 0}
+            active={ref === current}
+            onClick={() => onPick(ref)}
+          />
+        ))}
+      </div>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { Editor } from './components/Editor';
 import { PageStrip } from './components/PageStrip';
 import { ExportHost, type ExportHandle } from './components/ExportHost';
 import { LayoutPanel } from './components/panels/LayoutPanel';
+import { PoolPanel } from './components/panels/PoolPanel';
 import { BackgroundPanel } from './components/panels/BackgroundPanel';
 import { StickerPanel } from './components/panels/StickerPanel';
 import { CalendarPanel } from './components/panels/CalendarPanel';
@@ -13,6 +14,7 @@ import { exportPdf, exportPhotosZip, exportSingle, exportZip, type ImageType } f
 import { collectGarbage } from './lib/assets';
 
 const TABS = [
+  { id: 'pool', label: 'Zdjęcia', el: <PoolPanel /> },
   { id: 'layout', label: 'Układ', el: <LayoutPanel /> },
   { id: 'bg', label: 'Tło', el: <BackgroundPanel /> },
   { id: 'stickers', label: 'Naklejki', el: <StickerPanel /> },
@@ -21,7 +23,7 @@ const TABS = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState('layout');
+  const [tab, setTab] = useState('pool');
   // Na wąskim ekranie panel pod edytorem można zwinąć, klikając aktywną zakładkę.
   const [panelOpen, setPanelOpen] = useState(true);
   const [type, setType] = useState<ImageType>('jpg');

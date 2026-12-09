@@ -54,7 +54,7 @@ async function downscale(file: File): Promise<Blob> {
   }
 }
 
-async function resolveUrl(ref: string): Promise<string> {
+export async function resolveUrl(ref: string): Promise<string> {
   if (!isAssetRef(ref)) return ref;
   const cached = objectUrls.get(ref);
   if (cached) return cached;
@@ -62,6 +62,23 @@ async function resolveUrl(ref: string): Promise<string> {
   if (!blob) throw new Error(`Brak pliku ${ref}`);
   const url = URL.createObjectURL(blob);
   objectUrls.set(ref, url);
+  return url;
+}
+
+/** URL obiektu (Blob) do miniatur w panelach HTML. */
+export function useAssetUrl(ref: string): string | null {
+  const [url, setUrl] = useState(() => objectUrls.get(ref) ?? null);
+  useEffect(() => {
+    if (objectUrls.get(ref)) return setUrl(objectUrls.get(ref)!);
+    let alive = true;
+    resolveUrl(ref).then(
+      (u) => alive && setUrl(u),
+      () => alive && setUrl(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [ref]);
   return url;
 }
 

@@ -19,6 +19,11 @@ kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w 
 
 ## Co potrafi
 
+- **Pula zdjęć.** W zakładce „Zdjęcia” wgrywasz od razu wszystkie zdjęcia, a potem wybierasz z nich do pól:
+  klik w miniaturę wstawia ją do zaznaczonego pola (albo do kolejnego pustego na stronie), można też przeciągnąć
+  miniaturę na pole. Kliknięcie pustego pola na stronie pokazuje pasek z pulą (nieużyte zdjęcia na początku).
+  Użyte zdjęcia mają znaczek ✓ (z liczbą stron), a filtr pokazuje wszystkie, nieużyte albo użyte. Każde wgrane
+  zdjęcie, także przeciągnięte bezpośrednio na stronę, trafia do puli.
 - **Szablony 1–5 zdjęć na stronę.** Dla każdej liczby zdjęć są 4 układy (kolumny, siatki, mozaiki
   i „rozsypane” zdjęcia pod kątem). Szablon wybierasz osobno dla każdego miesiąca, jest też przycisk
   „użyj we wszystkich miesiącach”. Przycisk „Po jednym zdjęciu na miesiąc…” wgrywa do 12 zdjęć naraz

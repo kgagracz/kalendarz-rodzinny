@@ -70,6 +70,7 @@ export interface Project {
   style: Style;
   events: FamilyEvent[];
   customStickers: string[]; // asset:<id>
+  pool: string[]; // pula wgranych zdjęć (asset:<id>), z której wybiera się zdjęcia do pól
   pages: Page[]; // 0 = okładka, 1..12 = miesiące
 }
 
@@ -118,6 +119,7 @@ export function defaultProject(): Project {
     },
     events: [],
     customStickers: [],
+    pool: [],
     pages: Array.from({ length: 13 }, (_, i) => defaultPage(i)),
   };
 }
@@ -199,7 +201,17 @@ export const useStore = create<State>()(
     }),
     {
       name: 'kalendarz-rodzinny:projekt',
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => {
+        const s = persisted as { project?: Partial<Project> };
+        // v1 → v2: pula zdjęć; trafiają do niej zdjęcia, które są już na stronach.
+        if (version < 2 && s.project) {
+          const refs = new Set<string>();
+          s.project.pages?.forEach((pg) => pg.slots.forEach((sl) => sl && refs.add(sl.ref)));
+          s.project.pool = [...refs];
+        }
+        return s as State;
+      },
       storage: createJSONStorage(() => localStore),
       partialize: (s) => ({ project: s.project, pageIndex: s.pageIndex }),
     },
@@ -207,7 +219,7 @@ export const useStore = create<State>()(
 );
 
 export function usedAssetRefs(p: Project): Set<string> {
-  const refs = new Set<string>(p.customStickers);
+  const refs = new Set<string>([...p.customStickers, ...p.pool]);
   for (const page of p.pages) {
     page.slots.forEach((s) => s && refs.add(s.ref));
     if (page.background.kind === 'image') refs.add(page.background.ref);
@@ -222,4 +234,27 @@ export function visiblePageIndexes(p: Project) {
 
 export function slotCount(page: Page) {
   return getTemplate(page.templateId).count;
+}
+
+/** Dopisuje zdjęcia do puli (bez duplikatów). */
+export function addToPool(refs: string[]) {
+  if (!refs.length) return;
+  useStore.getState().update((p) => {
+    p.pool = [...p.pool, ...refs.filter((r) => !p.pool.includes(r))];
+  });
+}
+
+/** Ile razy każde zdjęcie z puli zostało użyte na stronach. */
+export function photoUsage(p: Project): Map<string, number[]> {
+  const used = new Map<string, number[]>();
+  visiblePageIndexes(p).forEach((i) => {
+    const page = p.pages[i];
+    page.slots.slice(0, slotCount(page)).forEach((s) => {
+      if (!s) return;
+      const list = used.get(s.ref) ?? [];
+      if (!list.includes(i)) list.push(i);
+      used.set(s.ref, list);
+    });
+  });
+  return used;
 }
