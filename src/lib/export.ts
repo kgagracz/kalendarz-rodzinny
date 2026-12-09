@@ -124,30 +124,92 @@ async function cropSlot(project: Project, pageIndex: number, slotIndex: number):
   return canvas;
 }
 
-/** Same zdjęcia z miesięcy (bez okładki) – przy szablonie „Jedno zdjęcie” to 12 plików. */
+const MAX_COLLAGE_EDGE = 8000; // px – ogranicza pamięć przy zdjęciach w pełnej rozdzielczości
+
+/**
+ * Kolaż zdjęć z jednej strony: pola ułożone tak jak w szablonie (z odstępami i obrotem),
+ * każde wykadrowane jak w edytorze, na białym tle – bez ramek, kalendarza, tła i naklejek.
+ */
+async function collage(project: Project, pageIndex: number, slots: number[]): Promise<HTMLCanvasElement | null> {
+  const layout = computeLayout(project, pageIndex);
+  const parts = [];
+  for (const slot of slots) {
+    const crop = await cropSlot(project, pageIndex, slot);
+    if (!crop) continue;
+    const box = layout.slots[slot];
+    const ins = frameInsets(project.style.frame, box);
+    const iw = box.w - ins.left - ins.right;
+    const ih = box.h - ins.top - ins.bottom;
+    // Obrót wokół środka całego pola (jak w PhotoSlot).
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    const rad = (box.rotation * Math.PI) / 180;
+    const rect = { x: ins.left - box.w / 2, y: ins.top - box.h / 2, w: iw, h: ih };
+    const corners = [
+      [rect.x, rect.y],
+      [rect.x + iw, rect.y],
+      [rect.x, rect.y + ih],
+      [rect.x + iw, rect.y + ih],
+    ].map(([x, y]) => [cx + x * Math.cos(rad) - y * Math.sin(rad), cy + x * Math.sin(rad) + y * Math.cos(rad)]);
+    parts.push({ crop, cx, cy, rad, rect, corners });
+  }
+  if (!parts.length) return null;
+  if (parts.length === 1) return parts[0].crop;
+
+  const xs = parts.flatMap((p) => p.corners.map((c) => c[0]));
+  const ys = parts.flatMap((p) => p.corners.map((c) => c[1]));
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const bw = Math.max(...xs) - minX;
+  const bh = Math.max(...ys) - minY;
+  // Rozdzielczość taka, by najostrzejsze zdjęcie nie traciło pikseli, ale w granicach rozsądku.
+  const native = Math.max(...parts.map((p) => p.crop.width / p.rect.w));
+  const k = Math.min(native, MAX_COLLAGE_EDGE / Math.max(bw, bh));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bw * k));
+  canvas.height = Math.max(1, Math.round(bh * k));
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  for (const p of parts) {
+    ctx.save();
+    ctx.translate((p.cx - minX) * k, (p.cy - minY) * k);
+    ctx.rotate(p.rad);
+    ctx.drawImage(p.crop, p.rect.x * k, p.rect.y * k, p.rect.w * k, p.rect.h * k);
+    ctx.restore();
+  }
+  return canvas;
+}
+
+/**
+ * Same zdjęcia z miesięcy (bez okładki): jeden plik na miesiąc. Miesiąc z jednym zdjęciem daje
+ * wykadrowane zdjęcie, a z kilkoma – kolaż ułożony jak na stronie.
+ */
 export async function exportPhotosZip(
   project: Project,
   type: ImageType,
   progress: (done: number, total: number) => void,
 ) {
-  const months = Array.from({ length: 12 }, (_, k) => k + 1);
-  const jobs = months.flatMap((i) =>
-    project.pages[i].slots.flatMap((s, slot) => (s && slot < computeLayout(project, i).slots.length ? [{ i, slot }] : [])),
-  );
-  const missing = months.filter((i) => !jobs.some((j) => j.i === i));
+  const months = Array.from({ length: 12 }, (_, k) => k + 1).map((i) => {
+    const count = computeLayout(project, i).slots.length;
+    const slots = project.pages[i].slots.flatMap((s, slot) => (s && slot < count ? [slot] : []));
+    return { i, slots };
+  });
+  const jobs = months.filter((m) => m.slots.length);
+  const missing = months.filter((m) => !m.slots.length);
   if (!jobs.length) throw new Error('W miesiącach nie ma jeszcze żadnych zdjęć.');
   if (missing.length) {
-    const names = missing.map((i) => MONTHS[pageMonth(project.year, project.startMonth, i).month]).join(', ');
+    const names = missing.map(({ i }) => MONTHS[pageMonth(project.year, project.startMonth, i).month]).join(', ');
     if (!confirm(`Bez zdjęcia: ${names}. Wyeksportować pozostałe?`)) return;
   }
   const zip = new JSZip();
-  for (const [n, { i, slot }] of jobs.entries()) {
+  for (const [n, { i, slots }] of jobs.entries()) {
     progress(n, jobs.length);
-    const canvas = await cropSlot(project, i, slot);
+    const canvas = await collage(project, i, slots);
     if (!canvas) continue;
-    const multi = project.pages[i].slots.filter(Boolean).length > 1;
-    const name = pageFileName(project, i, type).replace(`.${type}`, multi ? `-${slot + 1}.${type}` : `.${type}`);
-    zip.file(name, await canvasToBlob(canvas, type));
+    zip.file(pageFileName(project, i, type), await canvasToBlob(canvas, type));
   }
   progress(jobs.length, jobs.length);
   const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });

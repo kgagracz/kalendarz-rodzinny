@@ -90,7 +90,7 @@ export default function App() {
           </button>
           <button
             disabled={!!busy}
-            title="Same zdjęcia z 12 miesięcy, wykadrowane jak w edytorze – bez tła, kalendarza i naklejek"
+            title="Jeden plik na miesiąc: zdjęcie albo kolaż zdjęć ułożony jak na stronie – bez tła, kalendarza i naklejek"
             onClick={() => run('Zdjęcia', (p) => exportPhotosZip(project, type, p))}
           >
             Same zdjęcia (ZIP)

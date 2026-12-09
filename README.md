@@ -28,9 +28,10 @@ kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w 
   i „rozsypane” zdjęcia pod kątem). Szablon wybierasz osobno dla każdego miesiąca, jest też przycisk
   „użyj we wszystkich miesiącach”. Przycisk „Po jednym zdjęciu na miesiąc…” wgrywa do 12 zdjęć naraz
   (w kolejności nazw plików) i każdemu miesiącowi ustawia szablon „Jedno zdjęcie”.
-- **Same zdjęcia.** „Same zdjęcia (ZIP)” eksportuje tylko zdjęcia z miesięcy, bez okładki, wykadrowane
-  tak jak w edytorze, w pełnej rozdzielczości pliku, bez tła, kalendarza i naklejek. Przy jednym
-  zdjęciu na miesiąc daje to 12 plików.
+- **Same zdjęcia.** „Same zdjęcia (ZIP)” eksportuje jeden plik na każdy miesiąc (bez okładki), bez tła,
+  kalendarza, ramek i naklejek. Miesiąc z jednym zdjęciem daje to zdjęcie wykadrowane jak w edytorze, w pełnej
+  rozdzielczości pliku. Miesiąc z kilkoma zdjęciami daje jeden kolaż ułożony jak na stronie (te same proporcje,
+  odstępy i obroty, białe tło, dłuższy bok najwyżej 8000 px). Zawsze powstaje najwyżej 12 plików.
 - **Zdjęcia.** Wgrywasz przyciskiem albo przeciągasz z pulpitu na pole. Kadr ustawiasz, przeciągając
   zdjęcie, a powiększasz kółkiem myszy lub suwakiem. Ramka do wyboru: brak, biała albo polaroid.
   Do tego odstęp, zaokrąglenie i cień.
