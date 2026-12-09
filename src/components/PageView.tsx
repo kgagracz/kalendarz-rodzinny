@@ -9,6 +9,9 @@ import { pageMonth } from '../lib/calendar';
 import { PhotoSlot } from './PhotoSlot';
 import { CalendarBlock, CoverTitle } from './CalendarBlock';
 
+// Na ekranach dotykowych uchwyty transformera muszą być większe, żeby dało się w nie trafić palcem.
+const COARSE = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
 interface Props {
   pageIndex: number;
   scale: number; // px na mm
@@ -26,6 +29,7 @@ export function PageView({ pageIndex, scale, exporting = false, stageRef, onPick
   const layout = computeLayout(project, pageIndex);
   const trRef = useRef<Konva.Transformer>(null);
   const layerRef = useRef<Konva.Layer>(null);
+  const pinchDist = useRef<number | null>(null);
 
   const selectedSticker = !exporting && selection?.type === 'sticker' ? selection.id : null;
 
@@ -63,6 +67,29 @@ export function PageView({ pageIndex, scale, exporting = false, stageRef, onPick
       onTouchStart={(e) => {
         if (e.target === e.target.getStage()) select(null);
       }}
+      onTouchMove={(e) => {
+        // Szczypanie dwoma palcami przybliża zaznaczone zdjęcie (odpowiednik kółka myszy).
+        const t = e.evt.touches;
+        if (exporting || t.length !== 2) {
+          pinchDist.current = null;
+          return;
+        }
+        const sel = useStore.getState().selection;
+        if (sel?.type !== 'slot') return;
+        const fill = useStore.getState().project.pages[pageIndex].slots[sel.index];
+        if (!fill) return;
+        e.evt.preventDefault();
+        e.target.getStage()?.find('Image').forEach((n) => n.isDragging() && n.stopDrag());
+        const d = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+        const prev = pinchDist.current;
+        pinchDist.current = d;
+        if (!prev) return;
+        const zoom = Math.min(5, Math.max(1, (fill.zoom * d) / prev));
+        setSlot(sel.index, { ...useStore.getState().project.pages[pageIndex].slots[sel.index]!, zoom });
+      }}
+      onTouchEnd={() => {
+        pinchDist.current = null;
+      }}
     >
       <Layer ref={layerRef}>
         <Background bg={page.background} w={layout.w} h={layout.h} />
@@ -99,7 +126,7 @@ export function PageView({ pageIndex, scale, exporting = false, stageRef, onPick
             keepRatio
             enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
             rotationSnaps={[0, 90, 180, 270]}
-            anchorSize={9}
+            anchorSize={COARSE ? 16 : 9}
             borderStroke="#4f7cff"
             anchorStroke="#4f7cff"
             ignoreStroke

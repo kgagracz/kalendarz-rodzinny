@@ -22,6 +22,8 @@ const TABS = [
 
 export default function App() {
   const [tab, setTab] = useState('layout');
+  // Na wąskim ekranie panel pod edytorem można zwinąć, klikając aktywną zakładkę.
+  const [panelOpen, setPanelOpen] = useState(true);
   const [type, setType] = useState<ImageType>('jpg');
   const [busy, setBusy] = useState<string | null>(null);
   const exportRef = useRef<ExportHandle>(null);
@@ -109,16 +111,27 @@ export default function App() {
       </header>
       <PageStrip />
       <main className="main">
-        <aside className="sidebar">
+        <aside className={`sidebar ${panelOpen ? '' : 'collapsed'}`}>
           <SelectionPanel />
           <div className="tabs">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              <button
+                key={t.id}
+                className={tab === t.id ? 'active' : ''}
+                aria-expanded={tab === t.id ? panelOpen : undefined}
+                onClick={() => {
+                  if (tab === t.id) setPanelOpen((o) => !o);
+                  else {
+                    setTab(t.id);
+                    setPanelOpen(true);
+                  }
+                }}
+              >
                 {t.label}
               </button>
             ))}
           </div>
-          {TABS.find((t) => t.id === tab)!.el}
+          <div className="tab-body">{TABS.find((t) => t.id === tab)!.el}</div>
         </aside>
         <Editor />
       </main>

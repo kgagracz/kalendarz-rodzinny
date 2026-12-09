@@ -85,7 +85,8 @@ export function Editor() {
   }, []);
 
   const layout = computeLayout(project, pageIndex);
-  const scale = Math.max(0.5, Math.min((size.w - 48) / layout.w, (size.h - 48) / layout.h));
+  const pad = Math.min(size.w, size.h) < 600 ? 16 : 48;
+  const scale = Math.max(0.5, Math.min((size.w - pad) / layout.w, (size.h - pad) / layout.h));
 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
@@ -155,8 +156,11 @@ export function Editor() {
           useStore.getState().select({ type: 'slot', index: i });
         }}
       />
-      <p className="hint">
+      <p className="hint hint-mouse">
         Przeciągnij zdjęcia na pola • dwuklik na polu = wybór pliku • przeciągaj zdjęcie, by wykadrować • kółko myszy = zoom
+      </p>
+      <p className="hint hint-touch">
+        Dotknij puste pole, by dodać zdjęcie • przesuwaj zdjęcie palcem • rozsuń dwa palce = zoom
       </p>
     </div>
   );

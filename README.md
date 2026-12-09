@@ -41,6 +41,10 @@ kopiuje wybrane naklejki z `@twemoji/svg` do `public/stickers/` (katalog jest w 
   Do wyboru 3 czcionki i kolory.
 - **Formaty.** A3, A4, A5 (pion i poziom), kwadraty 30 × 30 i 21 × 21 cm albo własny wymiar w mm.
   Eksport w 150, 200 lub 300 DPI.
+- **Telefon i tablet.** Na ekranach węższych niż 900 px edytor jest na górze, a panele pod nim
+  (kliknięcie aktywnej zakładki zwija panel). Przyciski eksportu i lista miesięcy przewijają się w poziomie.
+  Telefon trzymany poziomo wraca do układu z panelem z boku. Na ekranach dotykowych zdjęcie przybliża się,
+  rozsuwając dwa palce, a uchwyty naklejek są większe.
 - **Autozapis.** Każda zmiana projektu od razu zapisuje się w localStorage, a pliki zdjęć w IndexedDB,
   więc po odświeżeniu lub zamknięciu karty nic nie znika. Projekt z wcześniejszych wersji (IndexedDB) przenosi się sam.
   Zdjęcia większe niż 5000 px są przy wgrywaniu zmniejszane.
